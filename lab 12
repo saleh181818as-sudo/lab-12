@@ -1,0 +1,47 @@
+import pandas as pd
+import numpy as np
+
+a = pd.read_csv("/mnt/data/day12_users.csv")
+
+def b(c):
+    d = c.copy()
+    e = [x for x in ["city", "raw_city", "location"] if x in d.columns][0]
+   d[e] = d[e].astype(str)
+    f = (d[e]
+        .str.strip()
+        .str.lower()
+        .str.replace("-", " ", regex=False)
+        .str.replace(r"[^a-z\s]", "", regex=True)
+        .str.replace(r"\s+", " ", regex=True)
+        .str.strip())
+
+    g = {"new york": "new york","nyc": "new york","ny": "new york","n y": "new york","n y c": "new york","san francisco": "san francisco","sanfrancisco": "san francisco","sf": "san francisco",}
+    h = f.str.replace(" ", "", regex=False)
+    i = {k.replace(" ", ""): v for k, v in g.items()}
+    d["city_clean"] = f
+    d["city_canonical"] = h.map(i).fillna(f)
+    return d
+
+def j(c):
+    d = c.copy()
+    e = [x for x in ["timestamp", "signup_time", "signup", "created_at"] if x in d.columns][0]
+    f = d[e].astype(str)
+    g = f.str.contains(r"\d{2}/\d{2}/\d{4}", regex=True, na=False)
+    h = ~g
+    d["dt"] = pd.NaT
+    d.loc[h, "dt"] = pd.to_datetime(d.loc[h, e], errors="coerce")
+    d.loc[g, "dt"] = pd.to_datetime(d.loc[g, e], errors="coerce", dayfirst=False)
+    d["dt_local"] = d["dt"].dt.tz_localize("US/Eastern", ambiguous="NaT", nonexistent="NaT")
+    d["dt_utc"] = d["dt_local"].dt.tz_convert("UTC")
+
+    return d
+
+k = b(a)
+l = j(k)
+m = [x for x in ["city", "raw_city", "location"] if x in l.columns]
+n = [x for x in ["timestamp", "signup_time", "signup", "created_at"] if x in l.columns]
+o = [m[0]] if m else []
+p = [n[0]] if n else []
+q = o + ["city_clean", "city_canonical"] + p + ["dt", "dt_local", "dt_utc"]
+q = [x for x in q if x in l.columns]
+print(l[q].head(20))
